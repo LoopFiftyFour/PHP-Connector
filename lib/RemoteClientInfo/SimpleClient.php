@@ -1,18 +1,22 @@
 <?php
 namespace Loop54\API\RemoteClientInfo;
 
-final class SimpleClient implements Client
+use Loop54\API\UserDevice;
+
+final class SimpleClient implements Client, UserDeviceProvider
 {
     private $userId;
     private $userIp;
     private $userAgent;
     private $referer;
+    private ?UserDevice $userDevice;
 
-    public function __construct($userIp, $userAgent, $referer)
+    public function __construct($userIp, $userAgent, $referer, ?UserDevice $userDevice = null)
     {
         $this->userIp = $userIp;
         $this->userAgent = $userAgent;
         $this->referer = $referer;
+        $this->userDevice = $userDevice;
     }
 
     public function userId($userId = null)
@@ -40,5 +44,10 @@ final class SimpleClient implements Client
     public function referer($referer = null)
     {
         return isset($referer) ? $referer : $this->referer;
+    }
+
+    public function userDevice(): ?UserDevice
+    {
+        return $this->userDevice;
     }
 }

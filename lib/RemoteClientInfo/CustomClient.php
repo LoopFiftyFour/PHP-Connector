@@ -1,7 +1,9 @@
 <?php
 namespace Loop54\API\RemoteClientInfo;
 
-final class CustomClient implements Client
+use Loop54\API\UserDevice;
+
+final class CustomClient implements Client, UserDeviceProvider
 {
     private $baseClient;
 
@@ -9,6 +11,7 @@ final class CustomClient implements Client
     private $customUserIp;
     private $customUserAgent;
     private $customReferer;
+    private $customUserDevice;
 
     /**
      * Object allowing individual RemoteClientInfo operations to be overridden
@@ -74,6 +77,19 @@ final class CustomClient implements Client
         return $this;
     }
 
+    /**
+     * Replace the userDevice method with a custom callable.
+     *
+     * @param callable(): ?UserDevice $customUserDevice
+     *
+     * @return CustomClient
+     */
+    public function customUserDevice(callable $customUserDevice): CustomClient
+    {
+        $this->customUserDevice = $customUserDevice;
+        return $this;
+    }
+
     public function userId($userId = null)
     {
         if (isset($this->customUserId)) {
@@ -107,6 +123,21 @@ final class CustomClient implements Client
             return ($this->customReferer)($referer);
         } else {
             return $this->baseClient->referer($referer);
+        }
+    }
+
+    /**
+     * Without an override, the base client is only asked if it implements
+     * {@see UserDeviceProvider}; otherwise the device is unknown.
+     */
+    public function userDevice(): ?UserDevice
+    {
+        if (isset($this->customUserDevice)) {
+            return ($this->customUserDevice)();
+        } elseif ($this->baseClient instanceof UserDeviceProvider) {
+            return $this->baseClient->userDevice();
+        } else {
+            return null;
         }
     }
 }
