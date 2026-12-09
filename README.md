@@ -95,6 +95,29 @@ interface contains the methods to implement. A sample implementation that simply
 returns static values is available as
 `\Loop54\API\RemoteClientInfo\SimpleClient`.
 
+#### User-Device tracking for KPIs
+
+If you already know which device the shopper is using, you can pass it to the
+engine via `withUserDevice()`:
+
+```php
+use Loop54\API\UserDevice;
+
+$connector = $connector->withUserDevice(UserDevice::Mobile);
+$response = $connector->query($connector->search('apple'));
+```
+
+The possible values are `UserDevice::Desktop`, `UserDevice::Mobile` and
+`UserDevice::Unknown`. Use `UserDevice::Unknown` __ONLY__ when you have device
+detection in place, but it can't tell the device with confidence. If you have
+no device detection, or aren't sure, leave it unset: the engine then infers the
+device from the User-Agent, if one is available.
+
+If you implement your own `\Loop54\API\RemoteClientInfo\Client`, you can provide
+the device there instead by also implementing
+`\Loop54\API\RemoteClientInfo\UserDeviceProvider`. `SimpleClient` takes the
+device as an optional fourth constructor argument.
+
 
 ### Implementation Guidance
 
