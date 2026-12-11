@@ -29,7 +29,7 @@ class Client
     use OpenAPIWrapper;
 
     public const APIVERSION = 'V3';
-    public const LIBVERSION = 'php:V3:5.0.3';
+    public const LIBVERSION = 'php:V3:5.0.4';
     private string $apikey;
     private RemoteClientInfo\Client $remoteClientInfo;
     private ?ClientInterface $httpClient;
@@ -67,7 +67,13 @@ class Client
         $config->setHost(rtrim($host, '/'));
 
         $this->httpClient = $client;
-        $this->wraps(new OpenAPI\Api\UserInitiatedApi($client, $config));
+        $this->wraps(new OpenAPI\Api\UserInitiatedApi(
+            new UserDeviceHeaderClient(
+                $client ?? new \GuzzleHttp\Client(),
+                fn (): ?UserDevice => $this->userDevice(),
+            ),
+            $config
+        ));
         $this->admin = new OpenAPI\Api\AdministrativeApi($client, $config);
         $this->other = new OpenAPI\Api\OtherApi($client, $config);
 
@@ -87,6 +93,30 @@ class Client
             $this->remoteClientInfo
         );
         $customClientInfo->customUserId($getUserId);
+        return new Client(
+            $this->getRaw()->getConfig()->getHost(),
+            $this->apikey,
+            $customClientInfo,
+            $this->httpClient
+        );
+    }
+
+    /**
+     * Return a copy of this connector that tells the engine which device the
+     * end user is shopping with. The engine uses it for device KPIs.
+     *
+     * Only use this if you already know the device. Use
+     * {@see UserDevice::Unknown} only if you have device detection in place
+     * but it can't tell the device with confidence. Without device detection,
+     * don't call this: the engine then infers the device from the User-Agent,
+     * if one is available.
+     */
+    public function withUserDevice(UserDevice $userDevice): Client
+    {
+        $customClientInfo = new RemoteClientInfo\CustomClient(
+            $this->remoteClientInfo
+        );
+        $customClientInfo->customUserDevice(fn (): UserDevice => $userDevice);
         return new Client(
             $this->getRaw()->getConfig()->getHost(),
             $this->apikey,
@@ -393,6 +423,14 @@ class Client
     private function referer(): ?string
     {
         return self::nullableString($this->remoteClientInfo->referer());
+    }
+
+    private function userDevice(): ?UserDevice
+    {
+        if ($this->remoteClientInfo instanceof RemoteClientInfo\UserDeviceProvider) {
+            return $this->remoteClientInfo->userDevice();
+        }
+        return null;
     }
 
     /**
